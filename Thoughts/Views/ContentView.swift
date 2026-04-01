@@ -10,13 +10,16 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @Query private var items: [ThoughtRecord]
+
+	@State private var showEditorSheet: Bool = false
 
     var body: some View {
         NavigationSplitView {
             List {
                 ForEach(items) { item in
                     NavigationLink {
+						// View-only though entry
                         Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
                     } label: {
                         Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
@@ -24,12 +27,18 @@ struct ContentView: View {
                 }
                 .onDelete(perform: deleteItems)
             }
+			.sheet(
+				isPresented: $showEditorSheet,
+				content: {ThoughtEditor(thought: nil)}
+			)
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
+				if items.count > 0 {
+					ToolbarItem(placement: .navigationBarTrailing) {
+						EditButton()
+					}
+				}
+				ToolbarItem(placement: .bottomBar) {
+					Button(action: {showEditorSheet.toggle()}) {
                         Label("Add Item", systemImage: "plus")
                     }
                 }
@@ -41,7 +50,16 @@ struct ContentView: View {
 
     private func addItem() {
         withAnimation {
-            let newItem = Item(timestamp: Date())
+			let newItem = ThoughtRecord(
+				timestamp: Date(),
+				situationTrigger: "",
+				automaticThoughts: "",
+				physicalSensations: "",
+				behaviouralResponse: "",
+				isThinkingTrap: false,
+				alternativeInterpretations: "",
+				emotionIntensity: EmotionIntensity.medium
+			)
             modelContext.insert(newItem)
         }
     }
@@ -57,5 +75,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(for: ThoughtRecord.self, inMemory: true)
 }
