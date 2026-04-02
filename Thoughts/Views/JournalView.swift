@@ -5,14 +5,16 @@
 //  Created by Tom Kwok on 1/4/2026.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct JournalView: View {
 	@Environment(\.modelContext) private var modelContext
-	@Query(filter: #Predicate<ThoughtRecord> { $0.isComplete },
-		   sort: \ThoughtRecord.createdAt,
-		   order: .reverse)
+	@Query(
+		filter: #Predicate<ThoughtRecord> { $0.isComplete },
+		sort: \ThoughtRecord.createdAt,
+		order: .reverse
+	)
 	private var items: [ThoughtRecord]
 
 	@State private var showEntrySheet = false
@@ -24,7 +26,9 @@ struct JournalView: View {
 					ContentUnavailableView(
 						"No entries yet",
 						systemImage: "book.closed",
-						description: Text("Tap + to start your first thought record.")
+						description: Text(
+							"Tap + to start your first thought record."
+						)
 					)
 				} else {
 					List {
@@ -38,17 +42,24 @@ struct JournalView: View {
 											.lineLimit(2)
 											.font(.body)
 
-										Text(item.createdAt, format: .dateTime.month().day().hour().minute())
-											.font(.caption)
-											.foregroundStyle(.secondary)
+										Text(
+											item.createdAt,
+											format: .dateTime.month().day()
+												.hour().minute()
+										)
+										.font(.caption)
+										.foregroundStyle(.secondary)
 									}
 
 									Spacer()
 
 									if item.isThinkingTrap {
-										Image(systemName: "exclamationmark.triangle.fill")
-											.foregroundStyle(.orange)
-											.font(.caption)
+										Image(
+											systemName:
+												"exclamationmark.triangle.fill"
+										)
+										.foregroundStyle(.orange)
+										.font(.caption)
 									}
 								}
 							}
@@ -57,7 +68,7 @@ struct JournalView: View {
 					}
 				}
 			}
-			.navigationTitle("Journal")
+			.navigationTitle("Thoughts")
 			.toolbar {
 				if !items.isEmpty {
 					ToolbarItem(placement: .secondaryAction) {

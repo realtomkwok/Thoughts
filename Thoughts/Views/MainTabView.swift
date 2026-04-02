@@ -1,0 +1,30 @@
+//
+//  MainTabView.swift
+//  Thoughts
+//
+//  Created by Tom Kwok on 1/4/2026.
+//
+
+import SwiftData
+import SwiftUI
+
+struct MainTabView: View {
+
+
+	var body: some View {
+		TabView {
+			Tab("Journal", systemImage: "book") {
+				JournalView()
+			}
+			Tab("Insights", systemImage: "chart.bar") {
+				InsightsView()
+			}
+		}
+
+	}
+}
+
+#Preview {
+	MainTabView()
+		.modelContainer(for: ThoughtRecord.self, inMemory: true)
+}
