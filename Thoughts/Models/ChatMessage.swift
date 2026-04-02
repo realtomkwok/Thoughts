@@ -6,13 +6,14 @@
 //
 
 import Foundation
+import SwiftUI
 
 enum ChatRole {
 	case app, user
 }
 
 enum InputType: Equatable {
-	case text, slider, quickReply([String]), finish, none
+	case text, slider, quickReply([QuickReply]), complete, none
 }
 
 struct ChatMessage: Identifiable {
@@ -22,4 +23,9 @@ struct ChatMessage: Identifiable {
 	let timestamp = Date()
 	let inputType: InputType
 	let inputDelay: Int?
+}
+
+struct QuickReply: Equatable, Hashable {
+	let text: String
+	let colour: Color
 }

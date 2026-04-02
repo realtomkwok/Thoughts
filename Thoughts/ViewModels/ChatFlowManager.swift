@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
 
 @Observable
 @MainActor
@@ -15,10 +16,11 @@ final class ChatFlowManager {
 	var currentStep = 0
 	var isTyping = false
 	var isComplete = false
+	var lastTypingDelay: Int = 0
 
 	private var draft = ThoughtRecord()
 
-	// TODO: Prompts can be generated from Foundation Model LLM based on the question type and answer
+	// TODO: Prompts can be generated from Foundation Model LLM based on the question type and answer (LOW-PRIORITY)
 
 	private struct Step {
 		let prompt: String
@@ -60,7 +62,13 @@ final class ChatFlowManager {
 		Step(
 			prompt:
 				"Do you think this might be a thinking trap — a pattern where your mind jumps to conclusions that aren't fully supported by evidence?",
-			inputType: .quickReply(["Yes", "No"]),
+			inputType:
+					.quickReply(
+						[
+							QuickReply(text: "Yes", colour: .teal),
+							QuickReply(text: "No", colour: .gray)
+						]
+					),
 			helperText: ""
 		),
 		Step(
@@ -72,7 +80,7 @@ final class ChatFlowManager {
 		Step(
 			prompt:
 				"Well done for working through this. Taking the time to reflect is a real strength. Remember — thoughts aren't facts, and you can always revisit this entry.",
-			inputType: .finish,
+			inputType: .complete,
 			helperText: ""
 		),
 		Step(
@@ -150,6 +158,7 @@ final class ChatFlowManager {
 
 		Task {
 			let delay = Int.random(in: 400...900)
+			lastTypingDelay = delay
 			try? await Task.sleep(for: .milliseconds(delay))
 			let message = ChatMessage(
 				role: .app,

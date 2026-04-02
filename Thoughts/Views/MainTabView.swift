@@ -9,8 +9,6 @@ import SwiftData
 import SwiftUI
 
 struct MainTabView: View {
-
-
 	var body: some View {
 		TabView {
 			Tab("Journal", systemImage: "book") {
@@ -20,7 +18,7 @@ struct MainTabView: View {
 				InsightsView()
 			}
 		}
-
+		.fontDesign(.rounded)
 	}
 }
 

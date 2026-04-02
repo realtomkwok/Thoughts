@@ -10,10 +10,11 @@ import SwiftData
 
 enum EmotionIntensity: Int, Codable {
 	// TODO: See if we can integrate it with State Of Mind API https://developer.apple.com/documentation/healthkit/hkstateofmind
-	case low = 1
-	case medium = 2
-	case high = 3
-	case extreme = 4
+
+	case low
+	case medium
+	case high
+	case extreme 
 
 	init(fromSliderValue value: Int) {
 		switch value {
@@ -31,7 +32,7 @@ enum EmotionIntensity: Int, Codable {
 		case .high: "High"
 		case .extreme: "Extreme"
 		}
-	}
+	}	
 }
 
 @Model
