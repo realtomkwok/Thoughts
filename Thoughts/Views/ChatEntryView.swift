@@ -22,7 +22,6 @@ struct ChatEntryView: View {
 
 	var body: some View {
 		NavigationStack {
-
 			ScrollViewReader { proxy in
 				ScrollView {
 					LazyVStack(spacing: 12) {
@@ -76,6 +75,18 @@ struct ChatEntryView: View {
 				}
 				.safeAreaBar(edge: .bottom) {
 					InputBar()
+						.frame(maxWidth: .infinity)
+						.background(
+							LinearGradient(
+								colors: [
+									.clear,
+									Color(.opaqueSeparator).opacity(0.4),
+								],
+								startPoint: .top,
+								endPoint: .bottom
+							),
+							ignoresSafeAreaEdges: .bottom
+						)
 				}
 			}
 
@@ -117,11 +128,13 @@ struct ChatEntryView: View {
 			.sheet(isPresented: $showSliderSheet) {
 				SliderSheet()
 			}
+			.sensoryFeedback(.success, trigger: manager.currentStep)
 		}
 	}
 
 	@ViewBuilder
 	func InputBar() -> some View {
+
 		ChatEntryInputBar(
 			inputType: manager.currentInputType,
 			helperText: manager.currentHelperText,
@@ -135,8 +148,9 @@ struct ChatEntryView: View {
 				dismiss()
 			}
 		)
+
 		.animation(
-			.spring(duration: 0.5)
+			.spring(duration: 0.3)
 				.delay(Double(manager.lastTypingDelay) / 1000.0),
 			value: manager.currentInputType
 		)
@@ -166,72 +180,4 @@ struct ChatEntryView: View {
 #Preview("Full Chat Flow") {
 	ChatEntryView()
 		.modelContainer(for: ThoughtRecord.self, inMemory: true)
-}
-
-// MARK: - Input Type Previews
-
-private struct InputTypePreview: View {
-	let inputType: InputType
-	let helperText: String
-
-	@State var showSheet: Bool = false
-	@State private var textInput: String = ""
-	@State private var emotionSliderValue: Double = 5
-	@FocusState private var isFocused: Bool
-
-	var body: some View {
-		VStack {
-			Spacer()
-			ChatEntryInputBar(
-				inputType: inputType,
-				helperText: helperText,
-				textInput: $textInput,
-				isTextFieldFocused: $isFocused,
-				onSend: { _ in },
-				onQuickReply: { _ in },
-				onFinish: {}
-			)
-			Spacer()
-		}
-		.sheet(isPresented: $showSheet) {
-			EmotionSlider(
-				sliderValue: $emotionSliderValue,
-				showSliderSheet: $showSheet,
-				onConfirm: {}
-			)
-			.presentationDetents(SHEET_HEIGHT)
-			.interactiveDismissDisabled()
-		}
-		.onAppear {
-			if inputType == .slider {
-				showSheet = true
-			}
-		}
-	}
-}
-
-#Preview("Input: Text") {
-	InputTypePreview(inputType: .text, helperText: "Describe what happened...")
-}
-
-#Preview("Input: Slider") {
-	InputTypePreview(inputType: .slider, helperText: "")
-}
-
-#Preview("Input: Quick Reply") {
-	InputTypePreview(
-		inputType: .quickReply([
-			QuickReply(text: "Yes", colour: .teal),
-			QuickReply(text: "No", colour: .gray),
-		]),
-		helperText: ""
-	)
-}
-
-#Preview("Input: Finish") {
-	InputTypePreview(inputType: .complete, helperText: "")
-}
-
-#Preview("Input: None") {
-	InputTypePreview(inputType: .none, helperText: "")
 }

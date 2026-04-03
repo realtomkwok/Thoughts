@@ -29,9 +29,27 @@ struct ChatBubbleView: View {
 					),
 					in: .rect
 				)
-				.clipShape(RoundedRectangle(cornerRadius: 16))
+				.clipShape(MessageTail(userMsg: message.role == .user))
 
 			if message.role == .app { Spacer(minLength: 60) }
+		}
+	}
+
+	struct MessageTail: Shape {
+		var userMsg: Bool
+
+		func path(in rect: CGRect) -> Path {
+			let path = UIBezierPath(
+				roundedRect: rect,
+				byRoundingCorners: [
+					.topLeft,
+					.topRight,
+					userMsg ? .bottomLeft : .bottomRight
+				],
+				cornerRadii: CGSize(width: 24, height: 24)
+			)
+
+			return Path(path.cgPath)
 		}
 	}
 }
@@ -59,7 +77,7 @@ struct TypingIndicatorView: View {
 			}
 			.padding(.horizontal, 16)
 			.padding(.vertical, 12)
-			.background(Theme.appBubbleBackground)
+			.glassEffect(.clear.tint(Theme.appBubbleBackground))
 			.clipShape(.capsule)
 
 			Spacer()
@@ -80,6 +98,12 @@ struct ChatEntryInputBar: View {
 	var onQuickReply: ((String) -> Void)?
 	var onFinish: (() -> Void)?
 
+	private var inputIsEmpty: Bool {
+		textInput.trimmingCharacters(
+			in: .whitespacesAndNewlines
+		).isEmpty
+	}
+
 	var body: some View {
 		Group {
 			switch inputType {
@@ -87,7 +111,8 @@ struct ChatEntryInputBar: View {
 				VStack {
 					EmptyView()
 				}
-				.padding(.bottom, 200)
+				// TODO: Same height as the sheet presentation or half of the screen size
+				.padding(.bottom, 300)
 
 			case .quickReply(let options):
 				HStack(spacing: 12) {
@@ -116,40 +141,41 @@ struct ChatEntryInputBar: View {
 				.padding()
 
 			default:
-				HStack(spacing: 12) {
+				HStack(alignment: .bottom, spacing: 12) {
 					TextField(
 						helperText,
 						text: $textInput,
 						axis: .vertical
 					)
+					.font(.body)
+					.fontWeight(inputIsEmpty ? .regular : .medium)
 					.padding(.horizontal, 20)
-					.padding(.vertical, 10)
-					.glassEffect(.clear, in: .rect)
-					.background(.ultraThinMaterial)
-					.clipShape(.rect(cornerRadius: 20, style: .circular))
+					.padding(.vertical, 13)
+					.glassEffect(
+						.regular,
+						in: .rect(cornerRadius: 24, style: .circular)
+					)
+					.clipShape(.rect(cornerRadius: 24, style: .circular))
 					.lineLimit(1...4)
 					.focused(isTextFieldFocused)
 					.onSubmit { onSend?(textInput) }
+					.frame(minHeight: 44)
 
 					Button {
 						onSend?(textInput)
 					} label: {
-						Image(systemName: "arrow.up.circle.fill")
-							.font(.largeTitle)
+						Image(systemName: "arrow.up")
+							.fontWeight(.bold)
 							.foregroundStyle(
-								textInput.trimmingCharacters(
-									in: .whitespacesAndNewlines
-								).isEmpty
-									? Color(.tertiarySystemFill)
-									: Theme.userBubbleBackground
+								inputIsEmpty
+									? Color(.quaternaryLabel)
+									: Color(.white)
 							)
-							.background(.ultraThinMaterial, in: .circle)
 					}
-					.disabled(
-						textInput.trimmingCharacters(
-							in: .whitespacesAndNewlines
-						).isEmpty
-					)
+					.buttonStyle(.glassProminent)
+					.tint(Theme.userBubbleBackground)
+					.controlSize(.large)
+					.disabled(inputIsEmpty)
 				}
 				.padding()
 				.onAppear {
@@ -284,4 +310,72 @@ struct EmotionSlider: View {
 #Preview("Typing Indicator") {
 	TypingIndicatorView()
 		.padding()
+}
+
+// MARK: - Input Type Previews
+
+private struct InputTypePreview: View {
+	let inputType: InputType
+	let helperText: String
+
+	@State var showSheet: Bool = false
+	@State private var textInput: String = ""
+	@State private var emotionSliderValue: Double = 5
+	@FocusState private var isFocused: Bool
+
+	var body: some View {
+		VStack {
+			Spacer()
+			ChatEntryInputBar(
+				inputType: inputType,
+				helperText: helperText,
+				textInput: $textInput,
+				isTextFieldFocused: $isFocused,
+				onSend: { _ in },
+				onQuickReply: { _ in },
+				onFinish: {}
+			)
+			Spacer()
+		}
+		.sheet(isPresented: $showSheet) {
+			EmotionSlider(
+				sliderValue: $emotionSliderValue,
+				showSliderSheet: $showSheet,
+				onConfirm: {}
+			)
+			.presentationDetents(SHEET_HEIGHT)
+			.interactiveDismissDisabled()
+		}
+		.onAppear {
+			if inputType == .slider {
+				showSheet = true
+			}
+		}
+	}
+}
+
+#Preview("Input: Text") {
+	InputTypePreview(inputType: .text, helperText: "Describe what happened...")
+}
+
+#Preview("Input: Slider") {
+	InputTypePreview(inputType: .slider, helperText: "")
+}
+
+#Preview("Input: Quick Reply") {
+	InputTypePreview(
+		inputType: .quickReply([
+			QuickReply(text: "Yes", colour: .teal),
+			QuickReply(text: "No", colour: .gray),
+		]),
+		helperText: ""
+	)
+}
+
+#Preview("Input: Finish") {
+	InputTypePreview(inputType: .complete, helperText: "")
+}
+
+#Preview("Input: None") {
+	InputTypePreview(inputType: .none, helperText: "")
 }

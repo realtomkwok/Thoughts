@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-enum ChatRole {
+enum ChatRole: Equatable, Sendable {
 	case app, user
 }
 
