@@ -5,9 +5,14 @@
 //  Created by Tom Kwok on 1/4/2026.
 //
 
+import SwiftData
 import SwiftUI
 
 struct ThoughtView: View {
+	@Environment(\.modelContext) private var modelContext
+	@Environment(\.dismiss) private var dismiss
+	@State private var showDeleteConfirmation = false
+
 	let thought: ThoughtRecord
 
 	var body: some View {
@@ -20,16 +25,17 @@ struct ThoughtView: View {
 				Text(thought.automaticThoughts)
 			}
 
-			Section("Emotion Intensity") {
-				Text("\(thought.emotionIntensity.label) (\(thought.emotionSliderValue)/10)")
-			}
-
-			Section("Physical Sensations") {
-				Text(thought.physicalSensations)
-			}
-
-			Section("Behavioural Response") {
-				Text(thought.behaviouralResponse)
+			if !thought.reflectionResponses.isEmpty {
+				Section("Reflections") {
+					ForEach(ReflectionQuestion.all.filter { thought.reflectionResponses[$0.id] != nil }) { question in
+						VStack(alignment: .leading, spacing: 4) {
+							Text(question.shortLabel)
+								.font(.caption)
+								.foregroundStyle(.secondary)
+							Text(thought.reflectionResponses[question.id] ?? "")
+						}
+					}
+				}
 			}
 
 			Section("Thinking Trap") {
@@ -43,21 +49,56 @@ struct ThoughtView: View {
 			Section("Alternative Interpretations") {
 				Text(thought.alternativeInterpretations)
 			}
+
+			if let intensity = thought.emotionIntensity, let slider = thought.emotionSliderValue {
+				Section("Emotion Intensity") {
+					Text("\(intensity.label) (\(slider)/10)")
+				}
+			}
+
+			if let sensations = thought.physicalSensations, !sensations.isEmpty {
+				Section("Physical Sensations") {
+					Text(sensations)
+				}
+			}
+
+			if let behaviour = thought.behaviouralResponse, !behaviour.isEmpty {
+				Section("Behavioural Response") {
+					Text(behaviour)
+				}
+			}
 		}
-		.navigationTitle("Entry Details")
+		.navigationTitle(thought.createdAt.formatted(date: .abbreviated, time: .shortened))
+		.navigationBarTitleDisplayMode(.inline)
+		.toolbar {
+			ToolbarItem(placement: .destructiveAction) {
+				Button("Delete", systemImage: "trash", role: .destructive) {
+					showDeleteConfirmation = true
+				}
+			}
+		}
+		.confirmationDialog("Delete Entry?", isPresented: $showDeleteConfirmation) {
+			Button("Delete", role: .destructive) {
+				modelContext.delete(thought)
+				dismiss()
+			}
+		} message: {
+			Text("This entry will be permanently deleted.")
+		}
 	}
 }
 
-#Preview("High Intensity, Thinking Trap") {
+#Preview("With Reflections") {
 	let thought = ThoughtRecord(
 		situationTrigger: "Test Situation",
-		automaticThoughts: "Thought 1",
-		physicalSensations: "Feeling",
-		behaviouralResponse: "Behaviours",
+		automaticThoughts: "I'll never be good enough",
 		isThinkingTrap: true,
-		alternativeInterpretations: "Automatic thoughts may not be true",
-		emotionIntensity: .high,
-		emotionSliderValue: 7
+		alternativeInterpretations: "This automatic thought may not be true — one setback doesn't define my abilities.",
+		reflectionResponses: [
+			"certainty": "No, I can't know this for certain. There are times I've done well.",
+			"evidence": "The only evidence is this one meeting. I've had good reviews before.",
+			"emotionDriven": "Yes, I think the embarrassment is making everything feel worse than it is.",
+		]
 	)
 
 	NavigationStack {
@@ -65,16 +106,12 @@ struct ThoughtView: View {
 	}
 }
 
-#Preview("Low Intensity, No Trap") {
+#Preview("No Trap, No Reflections") {
 	let thought = ThoughtRecord(
 		situationTrigger: "Had a quiet morning at home",
 		automaticThoughts: "Things are actually going okay today",
-		physicalSensations: "Relaxed, no tension",
-		behaviouralResponse: "Made a cup of tea and read a book",
 		isThinkingTrap: false,
-		alternativeInterpretations: "Not every day has to be productive to be good",
-		emotionIntensity: .low,
-		emotionSliderValue: 2
+		alternativeInterpretations: "Not every day has to be productive to be good"
 	)
 
 	NavigationStack {
@@ -82,14 +119,15 @@ struct ThoughtView: View {
 	}
 }
 
-#Preview("Extreme Intensity") {
+#Preview("With Legacy Fields") {
 	let thought = ThoughtRecord(
-		situationTrigger: "Received critical feedback from manager in front of the whole team during the quarterly review meeting",
-		automaticThoughts: "I'm going to get fired. Everyone thinks I'm incompetent. I should never have taken this job. Nothing I do is ever good enough and it never will be.",
-		physicalSensations: "Heart racing, sweating, tight chest, nausea, hands shaking uncontrollably, felt like I couldn't breathe",
-		behaviouralResponse: "Left the meeting early, avoided colleagues for the rest of the day, stayed late to overwork on the project",
+		situationTrigger: "Received critical feedback from manager",
+		automaticThoughts: "I'm going to get fired.",
 		isThinkingTrap: true,
-		alternativeInterpretations: "Feedback is about one project, not my whole career. My manager may be trying to help me improve. Other colleagues have received similar feedback and it didn't affect their standing.",
+		alternativeInterpretations: "Feedback is about one project, not my whole career.",
+		reflectionResponses: ["copeAbility": "I could update my CV and start networking. I have savings for a few months."],
+		physicalSensations: "Heart racing, tight chest",
+		behaviouralResponse: "Left the meeting early",
 		emotionIntensity: .extreme,
 		emotionSliderValue: 10
 	)

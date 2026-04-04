@@ -8,88 +8,85 @@
 import SwiftData
 import SwiftUI
 
-let SHEET_HEIGHT: Set<PresentationDetent> = [.fraction(0.3)]
-
 struct ChatEntryView: View {
 	@Environment(\.modelContext) private var modelContext
 	@Environment(\.dismiss) private var dismiss
 	@State private var manager = ChatFlowManager()
 	@State private var textInput = ""
-	@State private var sliderValue: Double = 5
-	@State private var showSliderSheet = false
+	@State private var selectedQuestionIDs: Set<String> = []
 	@State private var showCancelAlert = false
 	@FocusState private var isTextFieldFocused: Bool
 
 	var body: some View {
 		NavigationStack {
 			ScrollViewReader { proxy in
-				ScrollView {
-					LazyVStack(spacing: 12) {
-						ForEach(manager.messages) { message in
-							ChatBubbleView(message: message)
-								.id(message.id)
-								.transition(
-									.move(edge: .bottom).combined(
-										with: .opacity
+				ZStack {
+					LinearGradient(
+						colors: [
+							.clear,
+							Color(.opaqueSeparator).opacity(0.2),
+						],
+						startPoint: .center,
+						endPoint: .bottom
+					)
+					.ignoresSafeArea()
+					ScrollView {
+						LazyVStack(spacing: 12) {
+							ForEach(manager.messages) { message in
+								ChatBubbleView(message: message)
+									.id(message.id)
+									.transition(
+										.move(edge: .bottom).combined(
+											with: .opacity
+										)
 									)
-								)
+							}
+							
+							if manager.isTyping {
+								TypingIndicatorView()
+									.id("typing")
+									.transition(
+										.move(edge: .bottom).combined(
+											with: .opacity
+										)
+									)
+							}
 						}
-
+						.padding()
+					}
+					.defaultScrollAnchor(.bottom)
+					.scrollDismissesKeyboard(.interactively)
+					.animation(
+						.spring(duration: 0.3),
+						value: manager.messages.count
+					)
+					.animation(.spring(duration: 0.3), value: manager.isTyping)
+					.onChange(of: manager.messages.count) {
+						if let last = manager.messages.last {
+							Task { @MainActor in
+								try? await Task.sleep(for: .milliseconds(100))
+								withAnimation {
+									proxy.scrollTo(last.id, anchor: .bottom)
+								}
+							}
+						}
+					}
+					.onChange(of: manager.isTyping) {
 						if manager.isTyping {
-							TypingIndicatorView()
-								.id("typing")
-								.transition(
-									.move(edge: .bottom).combined(
-										with: .opacity
-									)
-								)
-						}
-					}
-					.padding()
-				}
-				.defaultScrollAnchor(.bottom)
-				.animation(
-					.spring(duration: 0.3),
-					value: manager.messages.count
-				)
-				.animation(.spring(duration: 0.3), value: manager.isTyping)
-				.onChange(of: manager.messages.count) {
-					if let last = manager.messages.last {
-						Task { @MainActor in
-							try? await Task.sleep(for: .milliseconds(100))
-							withAnimation {
-								proxy.scrollTo(last.id, anchor: .bottom)
+							Task { @MainActor in
+								try? await Task.sleep(for: .milliseconds(100))
+								withAnimation {
+									proxy.scrollTo("typing", anchor: .bottom)
+								}
 							}
 						}
 					}
-				}
-				.onChange(of: manager.isTyping) {
-					if manager.isTyping {
-						Task { @MainActor in
-							try? await Task.sleep(for: .milliseconds(100))
-							withAnimation {
-								proxy.scrollTo("typing", anchor: .bottom)
-							}
-						}
+					.safeAreaBar(edge: .bottom) {
+						InputBar()
 					}
-				}
-				.safeAreaBar(edge: .bottom) {
-					InputBar()
-						.frame(maxWidth: .infinity)
-						.background(
-							LinearGradient(
-								colors: [
-									.clear,
-									Color(.opaqueSeparator).opacity(0.4),
-								],
-								startPoint: .top,
-								endPoint: .bottom
-							),
-							ignoresSafeAreaEdges: .bottom
-						)
+					.sensoryFeedback(.success, trigger: manager.messages.count)
 				}
 			}
-
 			.navigationTitle("New Entry")
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {
@@ -117,18 +114,10 @@ struct ChatEntryView: View {
 					}
 				}
 			}
+			.interactiveDismissDisabled(manager.currentStep > 0)
 			.onAppear {
 				manager.start()
 			}
-			.onChange(of: manager.isTyping) {
-				if !manager.isTyping && manager.currentInputType == .slider {
-					showSliderSheet = true
-				}
-			}
-			.sheet(isPresented: $showSliderSheet) {
-				SliderSheet()
-			}
-			.sensoryFeedback(.success, trigger: manager.currentStep)
 		}
 	}
 
@@ -139,34 +128,37 @@ struct ChatEntryView: View {
 			inputType: manager.currentInputType,
 			helperText: manager.currentHelperText,
 			textInput: $textInput,
+			selectedQuestionIDs: $selectedQuestionIDs,
 			isTextFieldFocused: $isTextFieldFocused,
 			onSend: { _ in sendText() },
 			onQuickReply: { manager.handleResponse($0) },
+			onMultiSelectConfirm: {
+				let ids = selectedQuestionIDs.joined(separator: ",")
+				selectedQuestionIDs = []
+				manager.handleResponse(ids)
+			},
 			onFinish: {
 				manager.handleResponse("Continue")
 				manager.save(context: modelContext)
 				dismiss()
 			}
 		)
-
 		.animation(
-			.spring(duration: 0.3)
-				.delay(Double(manager.lastTypingDelay) / 1000.0),
+			.spring(duration: 0.3),
 			value: manager.currentInputType
 		)
-	}
-
-	@ViewBuilder
-	func SliderSheet() -> some View {
-		EmotionSlider(
-			sliderValue: $sliderValue,
-			showSliderSheet: $showSliderSheet,
-			onConfirm: {
-				manager.handleResponse(String(Int(sliderValue)))
+		.onChange(of: manager.currentInputType) { oldValue, newValue in
+			switch (oldValue, newValue) {
+			case (.text, .text):
+				break
+			case (.text, _):
+				isTextFieldFocused = false
+			case (_, .text):
+				isTextFieldFocused = true
+			default:
+				break
 			}
-		)
-		.presentationDetents(SHEET_HEIGHT)
-		.interactiveDismissDisabled()
+		}
 	}
 
 	private func sendText() {

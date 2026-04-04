@@ -73,34 +73,30 @@ struct InsightsView: View {
 			Text("Emotion Over Time")
 				.font(.headline)
 
-			let average = Double(records.reduce(0) { $0 + $1.emotionSliderValue }) / Double(records.count)
+			let withEmotion = records.filter { $0.emotionSliderValue != nil }
 
-			Chart {
-				ForEach(records) { record in
-					LineMark(
-						x: .value("Date", record.createdAt),
-						y: .value("Intensity", record.emotionSliderValue)
-					)
-					.foregroundStyle(Theme.userBubbleBackground)
+			if withEmotion.count < 2 {
+				Text("Not enough emotion data yet.")
+					.foregroundStyle(.secondary)
+			} else {
+				Chart {
+					ForEach(withEmotion) { record in
+						LineMark(
+							x: .value("Date", record.createdAt),
+							y: .value("Intensity", record.emotionSliderValue ?? 0)
+						)
+						.foregroundStyle(Theme.userBubbleBackground)
 
-					PointMark(
-						x: .value("Date", record.createdAt),
-						y: .value("Intensity", record.emotionSliderValue)
-					)
-					.foregroundStyle(Theme.userBubbleBackground)
-				}
-
-				RuleMark(y: .value("Average", average))
-					.foregroundStyle(.orange)
-					.lineStyle(StrokeStyle(dash: [5, 5]))
-					.annotation(position: .top, alignment: .trailing) {
-						Text("Avg: \(String(format: "%.1f", average))")
-							.font(.caption)
-							.foregroundStyle(.orange)
+						PointMark(
+							x: .value("Date", record.createdAt),
+							y: .value("Intensity", record.emotionSliderValue ?? 0)
+						)
+						.foregroundStyle(Theme.userBubbleBackground)
 					}
+				}
+				.chartYScale(domain: 0...10)
+				.frame(height: 200)
 			}
-			.chartYScale(domain: 0...10)
-			.frame(height: 200)
 		}
 		.padding()
 		.background(.regularMaterial)
@@ -145,67 +141,72 @@ struct InsightsView: View {
 		.modelContainer(for: ThoughtRecord.self, inMemory: true)
 }
 
-#Preview("With Sample Data") {
-	let container = try! ModelContainer(
-		for: ThoughtRecord.self,
-		configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-	)
+private struct InsightsPreview: View {
+	let container: ModelContainer
 
-	let sampleRecords: [ThoughtRecord] = [
-		ThoughtRecord(
-			createdAt: Calendar.current.date(byAdding: .day, value: -6, to: Date())!,
-			situationTrigger: "Stressful work meeting with my manager about deadlines",
-			automaticThoughts: "I'll never get this done on time",
-			physicalSensations: "Tight chest, rapid heartbeat",
-			behaviouralResponse: "Avoided eye contact, stayed quiet",
-			isThinkingTrap: true,
-			alternativeInterpretations: "I've met deadlines before under pressure",
-			emotionIntensity: .high,
-			emotionSliderValue: 8,
-			isComplete: true
-		),
-		ThoughtRecord(
-			createdAt: Calendar.current.date(byAdding: .day, value: -4, to: Date())!,
-			situationTrigger: "Argument with friend about weekend plans",
-			automaticThoughts: "They don't care about what I want",
-			physicalSensations: "Tense shoulders, clenched jaw",
-			behaviouralResponse: "Raised voice, then withdrew",
-			isThinkingTrap: true,
-			alternativeInterpretations: "They might have other commitments I don't know about",
-			emotionIntensity: .medium,
-			emotionSliderValue: 6,
-			isComplete: true
-		),
-		ThoughtRecord(
-			createdAt: Calendar.current.date(byAdding: .day, value: -2, to: Date())!,
-			situationTrigger: "Morning commute was delayed by traffic",
-			automaticThoughts: "This always happens to me",
-			physicalSensations: "Slight headache",
-			behaviouralResponse: "Listened to a podcast instead of stressing",
-			isThinkingTrap: false,
-			alternativeInterpretations: "Traffic is unpredictable, not personal",
-			emotionIntensity: .low,
-			emotionSliderValue: 3,
-			isComplete: true
-		),
-		ThoughtRecord(
-			createdAt: Calendar.current.date(byAdding: .day, value: -1, to: Date())!,
-			situationTrigger: "Received critical feedback on work presentation from manager",
-			automaticThoughts: "I'm not good enough for this job",
-			physicalSensations: "Nausea, sweaty palms",
-			behaviouralResponse: "Overworked to compensate",
-			isThinkingTrap: true,
-			alternativeInterpretations: "Feedback helps me grow; one presentation doesn't define my career",
-			emotionIntensity: .extreme,
-			emotionSliderValue: 9,
-			isComplete: true
-		),
-	]
+	init() {
+		let container = try! ModelContainer(
+			for: ThoughtRecord.self,
+			configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+		)
 
-	for record in sampleRecords {
-		container.mainContext.insert(record)
+		let sampleRecords: [ThoughtRecord] = [
+			ThoughtRecord(
+				createdAt: Calendar.current.date(byAdding: .day, value: -6, to: Date())!,
+				situationTrigger: "Stressful work meeting with my manager about deadlines",
+				automaticThoughts: "I'll never get this done on time",
+				isThinkingTrap: true,
+				alternativeInterpretations: "I've met deadlines before under pressure",
+				isComplete: true,
+				emotionIntensity: .high,
+				emotionSliderValue: 8
+			),
+			ThoughtRecord(
+				createdAt: Calendar.current.date(byAdding: .day, value: -4, to: Date())!,
+				situationTrigger: "Argument with friend about weekend plans",
+				automaticThoughts: "They don't care about what I want",
+				isThinkingTrap: true,
+				alternativeInterpretations: "They might have other commitments I don't know about",
+				isComplete: true,
+				emotionIntensity: .medium,
+				emotionSliderValue: 6
+			),
+			ThoughtRecord(
+				createdAt: Calendar.current.date(byAdding: .day, value: -2, to: Date())!,
+				situationTrigger: "Morning commute was delayed by traffic",
+				automaticThoughts: "This always happens to me",
+				isThinkingTrap: false,
+				alternativeInterpretations: "Traffic is unpredictable, not personal",
+				isComplete: true,
+				emotionIntensity: .low,
+				emotionSliderValue: 3
+			),
+			ThoughtRecord(
+				createdAt: Calendar.current.date(byAdding: .day, value: -1, to: Date())!,
+				situationTrigger: "Received critical feedback on work presentation from manager",
+				automaticThoughts: "I'm not good enough for this job",
+				isThinkingTrap: true,
+				alternativeInterpretations: "Feedback helps me grow; one presentation doesn't define my career",
+				isComplete: true,
+				reflectionResponses: ["certainty": "I can't be sure of this.", "copeAbility": "I could handle it."],
+				emotionIntensity: .extreme,
+				emotionSliderValue: 9
+			),
+		]
+
+		for record in sampleRecords {
+			container.mainContext.insert(record)
+		}
+
+		self.container = container
 	}
 
-	return InsightsView()
-		.modelContainer(container)
+	var body: some View {
+		InsightsView()
+			.modelContainer(container)
+	}
+}
+
+#Preview("With Sample Data") {
+	InsightsPreview()
 }

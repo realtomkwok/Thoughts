@@ -40,35 +40,40 @@ final class ThoughtRecord {
 	var createdAt: Date
 	var situationTrigger: String
 	var automaticThoughts: String
-	var physicalSensations: String
-	var behaviouralResponse: String
 	var isThinkingTrap: Bool
 	var alternativeInterpretations: String
-	var emotionIntensity: EmotionIntensity
-	var emotionSliderValue: Int
 	var isComplete: Bool
+	var reflectionResponses: [String: String]
+
+	// Kept for future State of Mind API integration — not used in current flow
+	var physicalSensations: String?
+	var behaviouralResponse: String?
+	var emotionIntensity: EmotionIntensity?
+	var emotionSliderValue: Int?
 
 	init(
 		createdAt: Date = Date(),
 		situationTrigger: String = "",
 		automaticThoughts: String = "",
-		physicalSensations: String = "",
-		behaviouralResponse: String = "",
 		isThinkingTrap: Bool = false,
 		alternativeInterpretations: String = "",
-		emotionIntensity: EmotionIntensity = .low,
-		emotionSliderValue: Int = 0,
-		isComplete: Bool = false
+		isComplete: Bool = false,
+		reflectionResponses: [String: String] = [:],
+		physicalSensations: String? = nil,
+		behaviouralResponse: String? = nil,
+		emotionIntensity: EmotionIntensity? = nil,
+		emotionSliderValue: Int? = nil
 	) {
 		self.createdAt = createdAt
 		self.situationTrigger = situationTrigger
 		self.automaticThoughts = automaticThoughts
-		self.physicalSensations = physicalSensations
-		self.behaviouralResponse = behaviouralResponse
 		self.isThinkingTrap = isThinkingTrap
 		self.alternativeInterpretations = alternativeInterpretations
+		self.isComplete = isComplete
+		self.reflectionResponses = reflectionResponses
+		self.physicalSensations = physicalSensations
+		self.behaviouralResponse = behaviouralResponse
 		self.emotionIntensity = emotionIntensity
 		self.emotionSliderValue = emotionSliderValue
-		self.isComplete = isComplete
 	}
 }

@@ -11,7 +11,7 @@ import SwiftUI
 struct MainTabView: View {
 	var body: some View {
 		TabView {
-			Tab("Journal", systemImage: "book") {
+			Tab("Thoughts", systemImage: "book") {
 				JournalView()
 			}
 			Tab("Insights", systemImage: "chart.bar") {

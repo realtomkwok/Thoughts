@@ -93,9 +93,11 @@ struct ChatEntryInputBar: View {
 	let inputType: InputType
 	let helperText: String
 	@Binding var textInput: String
+	@Binding var selectedQuestionIDs: Set<String>
 	var isTextFieldFocused: FocusState<Bool>.Binding
 	var onSend: ((String) -> Void)?
 	var onQuickReply: ((String) -> Void)?
+	var onMultiSelectConfirm: (() -> Void)?
 	var onFinish: (() -> Void)?
 
 	private var inputIsEmpty: Bool {
@@ -108,11 +110,60 @@ struct ChatEntryInputBar: View {
 		Group {
 			switch inputType {
 			case .slider:
-				VStack {
-					EmptyView()
+				EmptyView()
+
+			case .multiSelect(let questions):
+				VStack(spacing: 12) {
+					ForEach(questions) { question in
+						Button {
+							withAnimation(.spring(duration: 0.25)) {
+								if selectedQuestionIDs.contains(question.id) {
+									selectedQuestionIDs.remove(question.id)
+								} else {
+									selectedQuestionIDs.insert(question.id)
+								}
+							}
+						} label: {
+							HStack {
+								Text(question.shortLabel)
+									.font(.headline)
+									.foregroundStyle(
+										selectedQuestionIDs
+											.contains(question.id) ? Color(.label) : Color(
+												.secondaryLabel
+											)
+									)
+									.multilineTextAlignment(.leading)
+								Spacer()
+								Image(systemName: selectedQuestionIDs.contains(question.id) ? "checkmark.circle.fill" : "circle")
+									.foregroundStyle(
+										selectedQuestionIDs
+											.contains(question.id) ? Theme.userBubbleBackground : Color(
+												.tertiaryLabel
+											)
+									)
+							}
+							.padding(.horizontal, 8)
+							.padding(.vertical, 10)
+						}
+						.buttonStyle(.glass)
+						.tint(selectedQuestionIDs.contains(question.id) ? Theme.userBubbleBackground : .clear)
+						.sensoryFeedback(
+							.selection,
+							trigger: selectedQuestionIDs.count
+						)
+					}
+
+					Button("Continue") {
+						onMultiSelectConfirm?()
+					}
+					.font(.headline)
+					.controlSize(.large)
+					.buttonStyle(.glassProminent)
+					.tint(Theme.userBubbleBackground)
+					.disabled(selectedQuestionIDs.isEmpty)
 				}
-				// TODO: Same height as the sheet presentation or half of the screen size
-				.padding(.bottom, 300)
+				.padding()
 
 			case .quickReply(let options):
 				HStack(spacing: 12) {
@@ -318,9 +369,8 @@ private struct InputTypePreview: View {
 	let inputType: InputType
 	let helperText: String
 
-	@State var showSheet: Bool = false
 	@State private var textInput: String = ""
-	@State private var emotionSliderValue: Double = 5
+	@State private var selectedQuestionIDs: Set<String> = []
 	@FocusState private var isFocused: Bool
 
 	var body: some View {
@@ -330,26 +380,14 @@ private struct InputTypePreview: View {
 				inputType: inputType,
 				helperText: helperText,
 				textInput: $textInput,
+				selectedQuestionIDs: $selectedQuestionIDs,
 				isTextFieldFocused: $isFocused,
 				onSend: { _ in },
 				onQuickReply: { _ in },
+				onMultiSelectConfirm: {},
 				onFinish: {}
 			)
 			Spacer()
-		}
-		.sheet(isPresented: $showSheet) {
-			EmotionSlider(
-				sliderValue: $emotionSliderValue,
-				showSliderSheet: $showSheet,
-				onConfirm: {}
-			)
-			.presentationDetents(SHEET_HEIGHT)
-			.interactiveDismissDisabled()
-		}
-		.onAppear {
-			if inputType == .slider {
-				showSheet = true
-			}
 		}
 	}
 }
@@ -358,8 +396,8 @@ private struct InputTypePreview: View {
 	InputTypePreview(inputType: .text, helperText: "Describe what happened...")
 }
 
-#Preview("Input: Slider") {
-	InputTypePreview(inputType: .slider, helperText: "")
+#Preview("Input: Multi-Select") {
+	InputTypePreview(inputType: .multiSelect(ReflectionQuestion.all), helperText: "")
 }
 
 #Preview("Input: Quick Reply") {

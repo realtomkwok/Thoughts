@@ -13,7 +13,7 @@ enum ChatRole: Equatable, Sendable {
 }
 
 enum InputType: Equatable {
-	case text, slider, quickReply([QuickReply]), complete, none
+	case text, slider, quickReply([QuickReply]), multiSelect([ReflectionQuestion]), complete, none
 }
 
 struct ChatMessage: Identifiable {

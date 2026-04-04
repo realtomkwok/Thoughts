@@ -18,6 +18,7 @@ struct JournalView: View {
 	private var items: [ThoughtRecord]
 
 	@State private var showEntrySheet = false
+	@State private var showAbout = false
 
 	var body: some View {
 		NavigationStack {
@@ -71,20 +72,50 @@ struct JournalView: View {
 			.navigationTitle("Thoughts")
 			.toolbar {
 				if !items.isEmpty {
-					ToolbarItem(placement: .secondaryAction) {
-						EditButton()
-					}
+					ToolbarItem(
+						placement: .topBarLeading,
+						content: { EditButton() }
+					)
+
 				}
+
+				ToolbarItemGroup(placement: .secondaryAction) {
+					Section {
+						Button {
+							// TODO: Export the entries
+						} label: {
+							Label("Export", systemImage: "square.and.arrow.up")
+						}
+					}
+					Section {
+						Button {
+							// TODO: Settings page
+						} label: {
+							Label("Settings", systemImage: "gear")
+						}
+
+						Button {
+							showAbout = true
+						} label: {
+							Label("About", systemImage: "info.circle")
+						}
+					}
+
+				}
+
 				ToolbarItem(placement: .primaryAction) {
 					Button {
 						showEntrySheet = true
 					} label: {
-						Label("New Entry", systemImage: "plus")
+						Label("New Thought", systemImage: "plus")
 					}
 				}
 			}
 			.sheet(isPresented: $showEntrySheet) {
 				ChatEntryView()
+			}
+			.navigationDestination(isPresented: $showAbout) {
+				AboutView()
 			}
 		}
 	}
