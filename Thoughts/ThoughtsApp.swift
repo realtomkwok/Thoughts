@@ -10,6 +10,8 @@ import SwiftData
 
 @main
 struct ThoughtsApp: App {
+
+	// TODO: Support schema migration in case model changed
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             ThoughtRecord.self,
@@ -25,7 +27,7 @@ struct ThoughtsApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            MainTabView()
         }
         .modelContainer(sharedModelContainer)
     }

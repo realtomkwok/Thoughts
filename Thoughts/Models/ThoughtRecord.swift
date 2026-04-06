@@ -1,5 +1,5 @@
 //
-//  Item.swift
+//  ThoughtRecord.swift
 //  Thoughts
 //
 //  Created by Tom Kwok on 1/4/2026.
@@ -8,43 +8,72 @@
 import Foundation
 import SwiftData
 
-
 enum EmotionIntensity: Int, Codable {
-	case low = 1
-	case medium = 2
-	case high = 3
+	// TODO: See if we can integrate it with State Of Mind API https://developer.apple.com/documentation/healthkit/hkstateofmind
+
+	case low
+	case medium
+	case high
+	case extreme 
+
+	init(fromSliderValue value: Int) {
+		switch value {
+		case 0...3: self = .low
+		case 4...6: self = .medium
+		case 7...8: self = .high
+		default: self = .extreme
+		}
+	}
+
+	var label: String {
+		switch self {
+		case .low: "Low"
+		case .medium: "Medium"
+		case .high: "High"
+		case .extreme: "Extreme"
+		}
+	}	
 }
 
 @Model
 final class ThoughtRecord {
-    var timestamp: Date
-
-	// Entries
+	var createdAt: Date
 	var situationTrigger: String
 	var automaticThoughts: String
-	var physicalSensations: String
-	var behaviouralResponse: String
 	var isThinkingTrap: Bool
 	var alternativeInterpretations: String
-	var emotionIntensity: EmotionIntensity
+	var isComplete: Bool
+	var reflectionResponses: [String: String]
+
+	// Kept for future State of Mind API integration — not used in current flow
+	var physicalSensations: String?
+	var behaviouralResponse: String?
+	var emotionIntensity: EmotionIntensity?
+	var emotionSliderValue: Int?
 
 	init(
-		timestamp: Date,
-		situationTrigger: String,
-		automaticThoughts: String,
-		physicalSensations: String,
-		behaviouralResponse: String,
-		isThinkingTrap: Bool,
-		alternativeInterpretations: String,
-		emotionIntensity: EmotionIntensity
+		createdAt: Date = Date(),
+		situationTrigger: String = "",
+		automaticThoughts: String = "",
+		isThinkingTrap: Bool = false,
+		alternativeInterpretations: String = "",
+		isComplete: Bool = false,
+		reflectionResponses: [String: String] = [:],
+		physicalSensations: String? = nil,
+		behaviouralResponse: String? = nil,
+		emotionIntensity: EmotionIntensity? = nil,
+		emotionSliderValue: Int? = nil
 	) {
-        self.timestamp = timestamp
+		self.createdAt = createdAt
 		self.situationTrigger = situationTrigger
 		self.automaticThoughts = automaticThoughts
-		self.physicalSensations = physicalSensations
-		self.behaviouralResponse = behaviouralResponse
 		self.isThinkingTrap = isThinkingTrap
 		self.alternativeInterpretations = alternativeInterpretations
+		self.isComplete = isComplete
+		self.reflectionResponses = reflectionResponses
+		self.physicalSensations = physicalSensations
+		self.behaviouralResponse = behaviouralResponse
 		self.emotionIntensity = emotionIntensity
-    }
+		self.emotionSliderValue = emotionSliderValue
+	}
 }
