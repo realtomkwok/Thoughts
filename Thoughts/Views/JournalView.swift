@@ -13,7 +13,8 @@ struct JournalView: View {
 	@Query(
 		filter: #Predicate<ThoughtRecord> { $0.isComplete },
 		sort: \ThoughtRecord.createdAt,
-		order: .reverse
+		order: .reverse,
+		animation: .spring
 	)
 	private var items: [ThoughtRecord]
 
@@ -22,11 +23,11 @@ struct JournalView: View {
 
 	var body: some View {
 		NavigationStack {
-			Group {
+			ZStack {
 				if items.isEmpty {
 					ContentUnavailableView(
 						"No entries yet",
-						systemImage: "book.closed",
+						systemImage: "bubble",
 						description: Text(
 							"Tap + to start your first thought record."
 						)
@@ -94,28 +95,34 @@ struct JournalView: View {
 							Label("Settings", systemImage: "gear")
 						}
 
-						Button {
-							showAbout = true
-						} label: {
-							Label("About", systemImage: "info.circle")
+						NavigationLink(destination: AboutView()) {
+							Button {
+
+							} label: {
+								Label("About", systemImage: "info.circle")
+							}
 						}
 					}
-
 				}
 
-				ToolbarItem(placement: .primaryAction) {
-					Button {
-						showEntrySheet = true
-					} label: {
-						Label("New Thought", systemImage: "plus")
-					}
+			}
+			.safeAreaBar(edge: .bottom) {
+				Button {
+					showEntrySheet = true
+				} label: {
+					Label("New Thought", systemImage: "plus")
+						.font(.title2)
+						.fontWeight(.semibold)
 				}
+				.buttonBorderShape(.circle)
+				.buttonStyle(.glassProminent)
+				.tint(Theme.userBubbleBackground)
+				.controlSize(.extraLarge)
+				.padding(.bottom, 24)
+				.sensoryFeedback(.start, trigger: showEntrySheet)
 			}
 			.sheet(isPresented: $showEntrySheet) {
 				ChatEntryView()
-			}
-			.navigationDestination(isPresented: $showAbout) {
-				AboutView()
 			}
 		}
 	}

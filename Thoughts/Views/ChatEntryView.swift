@@ -145,7 +145,7 @@ struct ChatEntryView: View {
 		)
 		.animation(
 			.spring(duration: 0.3),
-			value: manager.currentInputType
+			value: manager.isTyping
 		)
 		.onChange(of: manager.currentInputType) { oldValue, newValue in
 			switch (oldValue, newValue) {

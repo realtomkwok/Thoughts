@@ -35,23 +35,6 @@ struct ChatBubbleView: View {
 		}
 	}
 
-	struct MessageTail: Shape {
-		var userMsg: Bool
-
-		func path(in rect: CGRect) -> Path {
-			let path = UIBezierPath(
-				roundedRect: rect,
-				byRoundingCorners: [
-					.topLeft,
-					.topRight,
-					userMsg ? .bottomLeft : .bottomRight
-				],
-				cornerRadii: CGSize(width: 24, height: 24)
-			)
-
-			return Path(path.cgPath)
-		}
-	}
 }
 
 // MARK: - Typing Indicator
@@ -129,28 +112,39 @@ struct ChatEntryInputBar: View {
 									.font(.headline)
 									.foregroundStyle(
 										selectedQuestionIDs
-											.contains(question.id) ? Color(.label) : Color(
+											.contains(question.id)
+											? Color(.label)
+											: Color(
 												.secondaryLabel
 											)
 									)
 									.multilineTextAlignment(.leading)
 								Spacer()
-								Image(systemName: selectedQuestionIDs.contains(question.id) ? "checkmark.circle.fill" : "circle")
-									.foregroundStyle(
-										selectedQuestionIDs
-											.contains(question.id) ? Theme.userBubbleBackground : Color(
-												.tertiaryLabel
-											)
-									)
+								Image(
+									systemName: selectedQuestionIDs.contains(
+										question.id
+									) ? "checkmark.circle.fill" : "circle"
+								)
+								.foregroundStyle(
+									selectedQuestionIDs
+										.contains(question.id)
+										? Theme.userBubbleBackground
+										: Color(
+											.tertiaryLabel
+										)
+								)
 							}
 							.padding(.horizontal, 8)
 							.padding(.vertical, 10)
 						}
 						.buttonStyle(.glass)
-						.tint(selectedQuestionIDs.contains(question.id) ? Theme.userBubbleBackground : .clear)
+						.tint(
+							selectedQuestionIDs.contains(question.id)
+								? Theme.userBubbleBackground : .clear
+						)
 						.sensoryFeedback(
 							.selection,
-							trigger: selectedQuestionIDs.count
+							trigger: selectedQuestionIDs.contains(question.id)
 						)
 					}
 
@@ -174,6 +168,7 @@ struct ChatEntryInputBar: View {
 							Text(option.text)
 								.padding(.horizontal, 10)
 								.padding(.vertical, 10)
+								.font(.headline)
 						}
 						.buttonStyle(.glassProminent)
 						.tint(option.colour)
@@ -297,6 +292,26 @@ struct EmotionSlider: View {
 	}
 }
 
+struct MessageTail: Shape {
+	var userMsg: Bool
+
+	func path(in rect: CGRect) -> Path {
+		let path = UIBezierPath(
+			roundedRect: rect,
+			byRoundingCorners: [
+				.topLeft,
+				.topRight,
+				userMsg ? .bottomLeft : .bottomRight,
+			],
+			cornerRadii: CGSize(width: 24, height: 24)
+		)
+
+		return Path(path.cgPath)
+	}
+}
+
+// MARK: - Previews
+
 #Preview("Bubbles") {
 	ScrollView(.vertical) {
 		ChatBubbleView(
@@ -397,7 +412,10 @@ private struct InputTypePreview: View {
 }
 
 #Preview("Input: Multi-Select") {
-	InputTypePreview(inputType: .multiSelect(ReflectionQuestion.all), helperText: "")
+	InputTypePreview(
+		inputType: .multiSelect(ReflectionQuestion.all),
+		helperText: ""
+	)
 }
 
 #Preview("Input: Quick Reply") {

@@ -27,8 +27,12 @@ struct ThoughtView: View {
 
 			if !thought.reflectionResponses.isEmpty {
 				Section("Reflections") {
-					ForEach(ReflectionQuestion.all.filter { thought.reflectionResponses[$0.id] != nil }) { question in
-						VStack(alignment: .leading, spacing: 4) {
+					ForEach(
+						ReflectionQuestion.all.filter {
+							thought.reflectionResponses[$0.id] != nil
+						}
+					) { question in
+						VStack(alignment: .leading, spacing: 8) {
 							Text(question.shortLabel)
 								.font(.caption)
 								.foregroundStyle(.secondary)
@@ -41,7 +45,9 @@ struct ThoughtView: View {
 			Section("Thinking Trap") {
 				Label(
 					thought.isThinkingTrap ? "Yes" : "No",
-					systemImage: thought.isThinkingTrap ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
+					systemImage: thought.isThinkingTrap
+						? "exclamationmark.triangle.fill"
+						: "checkmark.circle.fill"
 				)
 				.foregroundStyle(thought.isThinkingTrap ? .orange : .green)
 			}
@@ -50,13 +56,16 @@ struct ThoughtView: View {
 				Text(thought.alternativeInterpretations)
 			}
 
-			if let intensity = thought.emotionIntensity, let slider = thought.emotionSliderValue {
+			if let intensity = thought.emotionIntensity,
+				let slider = thought.emotionSliderValue
+			{
 				Section("Emotion Intensity") {
 					Text("\(intensity.label) (\(slider)/10)")
 				}
 			}
 
-			if let sensations = thought.physicalSensations, !sensations.isEmpty {
+			if let sensations = thought.physicalSensations, !sensations.isEmpty
+			{
 				Section("Physical Sensations") {
 					Text(sensations)
 				}
@@ -75,16 +84,20 @@ struct ThoughtView: View {
 				Button("Delete", systemImage: "trash", role: .destructive) {
 					showDeleteConfirmation = true
 				}
+				.confirmationDialog(
+					"Delete Entry?",
+					isPresented: $showDeleteConfirmation
+				) {
+					Button("Delete", role: .destructive) {
+						modelContext.delete(thought)
+						dismiss()
+					}
+				} message: {
+					Text("This entry will be permanently deleted.")
+				}
 			}
 		}
-		.confirmationDialog("Delete Entry?", isPresented: $showDeleteConfirmation) {
-			Button("Delete", role: .destructive) {
-				modelContext.delete(thought)
-				dismiss()
-			}
-		} message: {
-			Text("This entry will be permanently deleted.")
-		}
+
 	}
 }
 
@@ -93,11 +106,15 @@ struct ThoughtView: View {
 		situationTrigger: "Test Situation",
 		automaticThoughts: "I'll never be good enough",
 		isThinkingTrap: true,
-		alternativeInterpretations: "This automatic thought may not be true — one setback doesn't define my abilities.",
+		alternativeInterpretations:
+			"This automatic thought may not be true — one setback doesn't define my abilities.",
 		reflectionResponses: [
-			"certainty": "No, I can't know this for certain. There are times I've done well.",
-			"evidence": "The only evidence is this one meeting. I've had good reviews before.",
-			"emotionDriven": "Yes, I think the embarrassment is making everything feel worse than it is.",
+			"certainty":
+				"No, I can't know this for certain. There are times I've done well.",
+			"evidence":
+				"The only evidence is this one meeting. I've had good reviews before.",
+			"emotionDriven":
+				"Yes, I think the embarrassment is making everything feel worse than it is.",
 		]
 	)
 
@@ -111,7 +128,8 @@ struct ThoughtView: View {
 		situationTrigger: "Had a quiet morning at home",
 		automaticThoughts: "Things are actually going okay today",
 		isThinkingTrap: false,
-		alternativeInterpretations: "Not every day has to be productive to be good"
+		alternativeInterpretations:
+			"Not every day has to be productive to be good"
 	)
 
 	NavigationStack {
@@ -124,8 +142,12 @@ struct ThoughtView: View {
 		situationTrigger: "Received critical feedback from manager",
 		automaticThoughts: "I'm going to get fired.",
 		isThinkingTrap: true,
-		alternativeInterpretations: "Feedback is about one project, not my whole career.",
-		reflectionResponses: ["copeAbility": "I could update my CV and start networking. I have savings for a few months."],
+		alternativeInterpretations:
+			"Feedback is about one project, not my whole career.",
+		reflectionResponses: [
+			"copeAbility":
+				"I could update my CV and start networking. I have savings for a few months."
+		],
 		physicalSensations: "Heart racing, tight chest",
 		behaviouralResponse: "Left the meeting early",
 		emotionIntensity: .extreme,
